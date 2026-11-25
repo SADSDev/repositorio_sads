@@ -11,20 +11,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SET @agencia = NULLIF(
-        REPLACE(LTRIM(RTRIM(@agencia)), ' ', ''),
-        ''
-    );
-
-    SET @zona = NULLIF(LTRIM(RTRIM(@zona)), '');
-
-    SET @ruta = NULLIF(LTRIM(RTRIM(@ruta)), '');
-
     -------------------------------------------------------
     -- Declaración de variables
     -------------------------------------------------------
 
-    DECLARE @Hoy DATE;
+  
 
     DECLARE @FechaInicioPeriodo DATE;
     DECLARE @FechaFinPeriodo DATE;
@@ -34,78 +25,12 @@ BEGIN
     DECLARE @DiasHabilesTranscurridos INT;
 
     -------------------------------------------------------
-    -- Fecha de corte
-    -------------------------------------------------------
+    SELECT
+        @FechaInicioPeriodo = F.FechaInicioPeriodo,
+        @FechaFinPeriodo = F.FechaFinPeriodo,
+        @FechaCorte = F.FechaCorte
+    FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
-    IF YEAR(@fecha)=YEAR(GETDATE())
-       AND MONTH(@fecha)=MONTH(GETDATE())
-        SET @Hoy = CAST(GETDATE() AS DATE);
-    ELSE
-        SET @Hoy = EOMONTH(@fecha);
-
-    -------------------------------------------------------
-    -- Determinar periodo
-    -------------------------------------------------------
-
-    IF @frecuencia = 1
-    BEGIN
-
-        SET @FechaInicioPeriodo = @fecha;
-        SET @FechaFinPeriodo    = @fecha;
-        SET @FechaCorte         = @fecha;
-
-    END
-
-    ELSE IF @frecuencia = 2
-    BEGIN
-        -- Lunes de la semana
-        SET @FechaInicioPeriodo =
-            DATEADD(
-                DAY,
-                -((DATEDIFF(DAY, '19000101', @fecha)) % 7),
-                @fecha
-            );
-
-        -- No permitir que la semana empiece antes del mes
-        IF @FechaInicioPeriodo <
-        DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1)
-        BEGIN
-            SET @FechaInicioPeriodo =
-                DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1);
-        END;
-
-        -- Domingo de la semana
-        SET @FechaFinPeriodo =
-            DATEADD(DAY, 6, @FechaInicioPeriodo);
-
-        -- No permitir que la semana termine después del mes
-        IF @FechaFinPeriodo > EOMONTH(@fecha)
-        BEGIN
-            SET @FechaFinPeriodo = EOMONTH(@fecha);
-        END;
-
-        -- Fecha de corte
-        IF @Hoy < @FechaFinPeriodo
-            SET @FechaCorte = @fecha;
-        ELSE
-            SET @FechaCorte = @FechaFinPeriodo;
-    END
-
-    ELSE IF @frecuencia = 3
-    BEGIN
-
-        SET @FechaInicioPeriodo =
-            DATEFROMPARTS(YEAR(@fecha),MONTH(@fecha),1);
-
-        SET @FechaFinPeriodo =
-            EOMONTH(@fecha);
-
-        IF @Hoy < @FechaFinPeriodo
-            SET @FechaCorte = @fecha;
-        ELSE
-            SET @FechaCorte = @FechaFinPeriodo;
-
-    END
 
     -------------------------------------------------------
     -- Días hábiles
@@ -136,35 +61,12 @@ BEGIN
     ;WITH Rutas AS
     (
         SELECT DISTINCT
-            V.NUR,
-            A.Agencia,
-            A.CLO,
-            V.Grupo AS Zona
-        FROM PWST.CATALOGOS_Vendedores V
-        INNER JOIN PWST.CATALOGOS_Agencias A
-            ON V.NUR LIKE A.Clave_NUR + '%'
-        WHERE
-            V.Evaluable=1
-            AND(
-                @agencia IS NULL
-                OR CHARINDEX(
-                    ',' + CONVERT(VARCHAR(10), A.Agencia) + ',',
-                    ',' + @agencia + ','
-                ) > 0
-            )
-            AND (@zona IS NULL OR EXISTS (SELECT 1 FROM (SELECT LTRIM(RTRIM(N.X.value('.', 'VARCHAR(200)'))) AS value FROM (SELECT CAST('<x><v>' + REPLACE(ISNULL(@zona, ''), CHAR(44), '</v><v>') + '</v></x>' AS XML) AS XmlData) AS D CROSS APPLY D.XmlData.nodes('/x/v') AS N(X)) AS Z WHERE LTRIM(RTRIM(Z.value)) = V.Grupo))
-            AND
-            (
-                @ruta IS NULL
-                OR CONCAT(
-                        'R',
-                        SUBSTRING(
-                            V.NUR,
-                            PATINDEX('%[A-Z]%', V.NUR) + 1,
-                            LEN(V.NUR)
-                        )
-                    ) IN (SELECT LTRIM(RTRIM(value)) FROM (SELECT LTRIM(RTRIM(N.X.value('.', 'VARCHAR(200)'))) AS value FROM (SELECT CAST('<x><v>' + REPLACE(ISNULL(@ruta, ''), CHAR(44), '</v><v>') + '</v></x>' AS XML) AS XmlData) AS D CROSS APPLY D.XmlData.nodes('/x/v') AS N(X)) AS RutaSplit)
-            )
+            R.NUR,
+            R.Agencia,
+            R.CLO,
+            R.Zona
+        FROM PWST.SegOper_ObtenerRutas(@agencia, @zona, @ruta) R
+        WHERE R.Evaluable = 1
     ),
 
     Meta AS

@@ -10,15 +10,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SET @agencia = NULLIF(
-        REPLACE(LTRIM(RTRIM(@agencia)), ' ', ''),
-        ''
-    );
-
-    SET @zona = NULLIF(LTRIM(RTRIM(@zona)), '');
-
-    SET @ruta = NULLIF(LTRIM(RTRIM(@ruta)), '');
-
     IF @frecuencia NOT IN (1, 2, 3)
     BEGIN
         THROW 50001, 'La frecuencia debe ser 1, 2 o 3.', 1;
@@ -28,86 +19,20 @@ BEGIN
 
     DECLARE @fecha_fin DATE
 
-    SET @fecha_inicio =
-        CASE @frecuencia
-            WHEN 1 THEN @fecha
-
-            WHEN 2 THEN
-                CASE
-                    WHEN DATEADD(
-                            DAY,
-                            -(DATEDIFF(DAY, CONVERT(DATE, '19000101'), @fecha) % 7),
-                            @fecha
-                        ) < DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1)
-                    THEN DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1)
-
-                    ELSE DATEADD(
-                            DAY,
-                            -(DATEDIFF(DAY, CONVERT(DATE, '19000101'), @fecha) % 7),
-                            @fecha
-                        )
-                END
-
-            WHEN 3 THEN
-                DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1)
-        END;
-
-    SET @fecha_fin =
-        CASE @frecuencia
-            WHEN 1 THEN @fecha
-
-            WHEN 2 THEN
-                CASE
-                    WHEN DATEADD(
-                            DAY,
-                            6 - (DATEDIFF(DAY, CONVERT(DATE, '19000101'), @fecha) % 7),
-                            @fecha
-                        ) > EOMONTH(@fecha)
-                    THEN EOMONTH(@fecha)
-
-                    ELSE DATEADD(
-                            DAY,
-                            6 - (DATEDIFF(DAY, CONVERT(DATE, '19000101'), @fecha) % 7),
-                            @fecha
-                        )
-                END
-
-            WHEN 3 THEN
-                EOMONTH(@fecha)
-        END;
+    SELECT
+        @fecha_inicio = F.FechaInicioPeriodo,
+        @fecha_fin = F.FechaFinPeriodo
+    FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
     ;WITH Rutas AS
     (
         SELECT DISTINCT
-            V.NUR,
-            A.Agencia,
-            A.CLO,
-            V.Grupo AS Zona
-        FROM PWST.CATALOGOS_Vendedores V
-        INNER JOIN PWST.CATALOGOS_Agencias A
-            ON V.NUR LIKE A.Clave_NUR + '%'
-        WHERE
-            Evaluable=1
-            AND(
-                @agencia IS NULL
-                OR CHARINDEX(
-                    ',' + CONVERT(VARCHAR(10), A.Agencia) + ',',
-                    ',' + @agencia + ','
-                ) > 0
-            )
-            AND (@zona IS NULL OR EXISTS (SELECT 1 FROM (SELECT LTRIM(RTRIM(N.X.value('.', 'VARCHAR(200)'))) AS value FROM (SELECT CAST('<x><v>' + REPLACE(ISNULL(@zona, ''), CHAR(44), '</v><v>') + '</v></x>' AS XML) AS XmlData) AS D CROSS APPLY D.XmlData.nodes('/x/v') AS N(X)) AS Z WHERE LTRIM(RTRIM(Z.value)) = V.Grupo))
-            AND
-            (
-                @ruta IS NULL
-                OR CONCAT(
-                    'R',
-                    SUBSTRING(
-                        V.NUR,
-                        PATINDEX('%[A-Z]%', V.NUR) + 1,
-                        LEN(V.NUR)
-                    )
-                ) IN (SELECT LTRIM(RTRIM(value)) FROM (SELECT LTRIM(RTRIM(N.X.value('.', 'VARCHAR(200)'))) AS value FROM (SELECT CAST('<x><v>' + REPLACE(ISNULL(@ruta, ''), CHAR(44), '</v><v>') + '</v></x>' AS XML) AS XmlData) AS D CROSS APPLY D.XmlData.nodes('/x/v') AS N(X)) AS RutaSplit)
-            )
+            R.NUR,
+            R.Agencia,
+            R.CLO,
+            R.Zona
+        FROM PWST.SegOper_ObtenerRutas(@agencia, @zona, @ruta) R
+        WHERE R.Evaluable = 1
     ),
 
     Metas AS

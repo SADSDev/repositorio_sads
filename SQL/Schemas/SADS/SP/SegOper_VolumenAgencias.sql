@@ -10,10 +10,6 @@ AS
 BEGIN
 SET NOCOUNT ON;
 
-    SET @agencia = NULLIF(REPLACE(LTRIM(RTRIM(@agencia)), ' ', ''), '');
-    SET @zona = NULLIF(LTRIM(RTRIM(@zona)), '');
-    SET @ruta = NULLIF(LTRIM(RTRIM(@ruta)), '');
-
     DECLARE @Mes DATE = DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1);
 
     DECLARE @UnaAgencia BIT =
@@ -27,45 +23,13 @@ SET NOCOUNT ON;
     IF @frecuencia NOT IN (1, 2, 3)
         THROW 50001, 'La frecuencia debe ser 1, 2 o 3.', 1;
 
-    DECLARE @FechaInicio DATE =
-        CASE @frecuencia
-            WHEN 1 THEN @fecha
-            WHEN 2 THEN
-                CASE
-                    WHEN DATEADD(
-                        DAY,
-                        -(DATEDIFF(DAY, '19000101', @fecha) % 7),
-                        @fecha
-                    ) < @Mes
-                    THEN @Mes
-                    ELSE DATEADD(
-                        DAY,
-                        -(DATEDIFF(DAY, '19000101', @fecha) % 7),
-                        @fecha
-                    )
-                END
-            WHEN 3 THEN @Mes
-        END;
+    DECLARE @FechaInicio DATE;
+    DECLARE @FechaFin DATE;
 
-    DECLARE @FechaFin DATE =
-        CASE @frecuencia
-            WHEN 1 THEN @fecha
-            WHEN 2 THEN
-                CASE
-                    WHEN DATEADD(
-                        DAY,
-                        6 - (DATEDIFF(DAY, '19000101', @fecha) % 7),
-                        @fecha
-                    ) > EOMONTH(@fecha)
-                    THEN EOMONTH(@fecha)
-                    ELSE DATEADD(
-                        DAY,
-                        6 - (DATEDIFF(DAY, '19000101', @fecha) % 7),
-                        @fecha
-                    )
-                END
-            WHEN 3 THEN EOMONTH(@fecha)
-        END;
+    SELECT
+        @FechaInicio = F.FechaInicioPeriodo,
+        @FechaFin = F.FechaFinPeriodo
+    FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
     /* =====================================================
        UNA SOLA AGENCIA: RESULTADO POR GRUPO
@@ -76,45 +40,27 @@ SET NOCOUNT ON;
         ;WITH RutasNormales AS
         (
             SELECT DISTINCT
-                V.NUR,
-                V.Grupo AS Zona,
+                R.NUR,
+                R.Zona,
                 CAST(0 AS BIT) AS EsMayoreo
-            FROM PWST.CATALOGOS_Vendedores V
-            INNER JOIN PWST.CATALOGOS_Agencias A
-                ON V.NUR LIKE A.Clave_NUR + '%'
-            WHERE A.Agencia =
-                CASE
-                    WHEN @agencia <> ''
-                     AND @agencia NOT LIKE '%[^0-9]%'
-                    THEN CONVERT(INT, @agencia)
-                    ELSE NULL
-                END
-              AND V.Evaluable=1
+            FROM PWST.SegOper_ObtenerRutas(@agencia, NULL, NULL) R
+            WHERE R.Evaluable = 1
               AND NOT EXISTS
               (
                   SELECT 1
                   FROM PWST.CATALOGOS_Vendedores VM
-                  WHERE VM.NUR = V.NUR
+                  WHERE VM.NUR = R.NUR
                     AND VM.Grupo = 'MAYOREO'
               )
         ),
         RutasMayoreo AS
         (
             SELECT DISTINCT
-                V.NUR,
+                R.NUR,
                 'MAYOREO' AS Zona,
                 CAST(1 AS BIT) AS EsMayoreo
-            FROM PWST.CATALOGOS_Vendedores V
-            INNER JOIN PWST.CATALOGOS_Agencias A
-                ON V.NUR LIKE A.Clave_NUR + '%'
-            WHERE A.Agencia =
-                CASE
-                    WHEN @agencia <> ''
-                     AND @agencia NOT LIKE '%[^0-9]%'
-                    THEN CONVERT(INT, @agencia)
-                    ELSE NULL
-                END
-              AND V.Grupo = 'MAYOREO'
+            FROM PWST.SegOper_ObtenerRutas(@agencia, NULL, NULL) R
+            WHERE R.Zona = 'MAYOREO'
         )
         SELECT
             NUR,

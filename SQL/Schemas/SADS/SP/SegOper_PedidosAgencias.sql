@@ -10,15 +10,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SET @agencia = NULLIF(
-        REPLACE(LTRIM(RTRIM(@agencia)), ' ', ''),
-        ''
-    );
-
-    SET @zona = NULLIF(LTRIM(RTRIM(@zona)), '');
-
-    SET @ruta = NULLIF(LTRIM(RTRIM(@ruta)), '');
-
     DECLARE @AgruparPorGrupo BIT =
         CASE
             WHEN @agencia IS NOT NULL
@@ -33,45 +24,9 @@ BEGIN
 
     DECLARE @FechaInicioPeriodo DATE;
 
-    -------------------------------------------------------
-    -- Definir inicio del periodo según frecuencia
-    -------------------------------------------------------
-
-    IF @frecuencia = 1
-    BEGIN
-        -- Diario: solamente la fecha consultada
-        SET @FechaInicioPeriodo = @fecha;
-    END
-
-    ELSE IF @frecuencia = 2
-    BEGIN
-        SET @FechaInicioPeriodo =
-            CASE
-                WHEN DATEADD(
-                        DAY,
-                        -((DATEDIFF(DAY, '19000101', @fecha)) % 7),
-                        @fecha
-                    ) < DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1)
-                THEN DATEFROMPARTS(YEAR(@fecha), MONTH(@fecha), 1)
-
-                ELSE DATEADD(
-                        DAY,
-                        -((DATEDIFF(DAY, '19000101', @fecha)) % 7),
-                        @fecha
-                    )
-            END;
-    END
-
-    ELSE IF @frecuencia = 3
-    BEGIN
-        -- Mensual: primer día del mes de @fecha
-        SET @FechaInicioPeriodo =
-            DATEFROMPARTS(
-                YEAR(@fecha),
-                MONTH(@fecha),
-                1
-            );
-    END;
+    SELECT
+        @FechaInicioPeriodo = F.FechaInicioPeriodo  
+    FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
     -------------------------------------------------------
     -- Proceso
@@ -80,41 +35,16 @@ BEGIN
     ;WITH Rutas AS
     (
         SELECT DISTINCT
-            V.NUR,
-            A.Agencia,
-            A.CLO,
-            V.Grupo AS Zona,
+            R.NUR,
+            R.Agencia,
+            R.CLO,
+            R.Zona,
             CASE
-                WHEN @AgruparPorGrupo = 1 THEN V.Grupo
-                ELSE A.CLO
+                WHEN @AgruparPorGrupo = 1 THEN R.Zona
+                ELSE R.CLO
             END AS Agrupador
-        FROM PWST.CATALOGOS_Vendedores V
-
-        INNER JOIN PWST.CATALOGOS_Agencias A
-            ON V.NUR LIKE A.Clave_NUR + '%'
-
-        WHERE
-            V.Evaluable=1
-            AND (
-                @agencia IS NULL
-                OR CHARINDEX(
-                    ',' + CONVERT(VARCHAR(10), A.Agencia) + ',',
-                    ',' + @agencia + ','
-                ) > 0
-            )
-            AND (@zona IS NULL OR EXISTS (SELECT 1 FROM (SELECT LTRIM(RTRIM(N.X.value('.', 'VARCHAR(200)'))) AS value FROM (SELECT CAST('<x><v>' + REPLACE(ISNULL(@zona, ''), CHAR(44), '</v><v>') + '</v></x>' AS XML) AS XmlData) AS D CROSS APPLY D.XmlData.nodes('/x/v') AS N(X)) AS Z WHERE LTRIM(RTRIM(Z.value)) = V.Grupo))
-            AND
-            (
-                @ruta IS NULL
-                OR CONCAT(
-                        'R',
-                        SUBSTRING(
-                            V.NUR,
-                            PATINDEX('%[A-Z]%', V.NUR) + 1,
-                            LEN(V.NUR)
-                        )
-                    ) IN (SELECT LTRIM(RTRIM(value)) FROM (SELECT LTRIM(RTRIM(N.X.value('.', 'VARCHAR(200)'))) AS value FROM (SELECT CAST('<x><v>' + REPLACE(ISNULL(@ruta, ''), CHAR(44), '</v><v>') + '</v></x>' AS XML) AS XmlData) AS D CROSS APPLY D.XmlData.nodes('/x/v') AS N(X)) AS RutaSplit)
-            )
+        FROM PWST.SegOper_ObtenerRutas(@agencia, @zona, @ruta) R
+        WHERE R.Evaluable = 1
     ),
 
     pedidos_filtrado AS
