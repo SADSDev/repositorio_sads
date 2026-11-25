@@ -12,53 +12,11 @@ SET nocount on
 
 DECLARE @FechaInicio DATE;
 DECLARE @FechaFin DATE;
-DECLARE @DiferenciaSemanas INT;
 
-SET @FechaFin = DATEADD(
-    DAY,
-    (@Fin - 1) * 7 + 6,
-    DATEADD(
-        DAY,
-        -(DATEDIFF(DAY, '19000101', DATEFROMPARTS(@Afin, 1, 4)) % 7) - 1,
-        DATEFROMPARTS(@Afin, 1, 4)
-    )
-);
-
-IF @Ainicio < @Afin
-   AND @Inicio < 0
-   AND @Fin > 0
-BEGIN
-    SET @FechaInicio = DATEADD(
-        WEEK,
-        @Inicio,
-        DATEADD(
-            DAY,
-            -(
-                DATEDIFF(
-                    DAY,
-                    '19000101',
-                    DATEFROMPARTS(@Ainicio, 12, 28)
-                ) % 7
-            ),
-            DATEFROMPARTS(@Ainicio, 12, 28)
-        )
-    );
-END
-ELSE
-BEGIN
-    SET @DiferenciaSemanas = @Fin - @Inicio;
-
-    SET @FechaInicio = DATEADD(
-        DAY,
-        -5,
-        DATEADD(
-            WEEK,
-            -@DiferenciaSemanas,
-            @FechaFin
-        )
-    );
-END;
-  
+SELECT
+    @FechaInicio = R.FechaInicio,
+    @FechaFin = R.FechaFin
+FROM [PWST].[Clientes_ObtenerRangoFechas](@Inicio, @Fin, @Ainicio, @Afin) AS R;
 CREATE TABLE #Indicadores (Compras FLOAT, ITO FLOAT, ASSORMENT FLOAT, ME FLOAT, COMBOS FLOAT, TIEMPO_VISITA FLOAT, APERTURA FLOAT, CPWME FLOAT)  
   
 CREATE TABLE #TiemposMovimiento (Ruta VARCHAR(50),Cliente VARCHAR(100), Semana INT,  Paquetes_Vendidos FLOAT, HoraInicio DATETIME, HoraFin DATETIME, TipoInicio VARCHAR(50), FechaVisita DATETIME, DiaVisita VARCHAR(50) )    
