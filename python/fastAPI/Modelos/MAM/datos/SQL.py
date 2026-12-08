@@ -81,7 +81,7 @@ def obtener_tabla_ventas(agencia: int, fecha_inicio: date, fecha_fin: date):
                     1
                 ) AS Mes,
                 NUR,
-                Codigo_GLN,
+                Codigo_GLN AS Cliente,
                 Familia,
                 Cantidad
             FROM ventas_sin_gtp
