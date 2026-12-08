@@ -33,6 +33,17 @@ def obtener_tabla_ventas(agencia: int, fecha_inicio: date, fecha_fin: date):
                 AND Evaluable=1
             ),
 
+            --BORRAR ESTE CRUCE DESPUES DE 8 MESES
+            --Y USAR DIRECTAMENTE el CTE "rutas"
+            clientes_rutas AS(
+                SELECT
+                    R.NUR,
+                    UX.Codigo_GLN
+                FROM rutas R
+                LEFT JOIN PWST.POWERSTREET_Universo_Clientes UX
+                    ON R.NUR=UX.NUR
+            ),
+
             articulos AS (
                 SELECT
                     Codigo,
@@ -43,8 +54,8 @@ def obtener_tabla_ventas(agencia: int, fecha_inicio: date, fecha_fin: date):
             ventas_sin_gtp AS (
                 SELECT
                     A.Fecha,
-                    A.NUR,
-                    A.Cliente,
+                    R.NUR,
+                    R.Codigo_GLN,
                     A.Cantidad,
                     A.Codigo_Articulo,
                     C.Familia,
@@ -57,22 +68,22 @@ def obtener_tabla_ventas(agencia: int, fecha_inicio: date, fecha_fin: date):
                     ON A.Cliente = B.Cliente
                 LEFT JOIN articulos C
                     ON A.Codigo_Articulo = C.Codigo
-                INNER JOIN rutas R
-                    ON A.NUR=R.NUR
+                INNER JOIN clientes_rutas R
+                    ON A.Cliente=R.Codigo_GLN
                 WHERE Fecha BETWEEN :fecha_inicio AND :fecha_fin
                 AND A.NUR <> '1125632M29'
             )   
             SELECT
-                    Fecha,
-                    DATEFROMPARTS(
-                        YEAR(Fecha),
-                        MONTH(Fecha),
-                        1
-                    ) AS Mes,
-                    NUR,
-                    Cliente,
-                    Familia,
-                    Cantidad
+                Fecha,
+                DATEFROMPARTS(
+                    YEAR(Fecha),
+                    MONTH(Fecha),
+                    1
+                ) AS Mes,
+                NUR,
+                Codigo_GLN,
+                Familia,
+                Cantidad
             FROM ventas_sin_gtp
             WHERE existe_en_B=0
             ORDER BY Fecha DESC, NUR ASC
