@@ -60,9 +60,8 @@ BEGIN
             ON M.NUR LIKE '%' + A.Clave_NUR + '%'
         WHERE
             M.Indicador = 'VOLUMEN'
-            AND M.Fecha BETWEEN
-                @MesInicio
-                AND DATEADD(DAY, -1, @MesSiguiente)
+            AND M.Fecha >= @MesInicio
+            AND M.Fecha < @MesSiguiente
             AND A.Agencia = @agencia
         GROUP BY
             M.NUR,
@@ -85,8 +84,11 @@ BEGIN
                 FROM #metas_semanales
             ) N
                 ON N.NUR = S.NUR
-
+            WHERE
+                S.Fecha >= @MesInicio
+                AND S.Fecha < @MesSiguiente
         ),
+
         Ordenadas AS
         (
             SELECT
