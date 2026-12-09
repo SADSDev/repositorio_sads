@@ -1,17 +1,16 @@
-CREATE OR ALTER PROCEDURE [PWST].[ObtenerSupervisores]   
-@AgenciaId INT = 0  
-AS  
-BEGIN  
-   
-  
+-- SP para obtener supervisores unicos activos segun una agencia.
+CREATE OR ALTER PROCEDURE [PWST].[SADS_Supervisores_ObtenerSupervisores]
+(
+    @agencia INT
+)
+AS
+BEGIN
     SELECT
-        Id, 
-        Nombre  
-    FROM [PWST].[Cat_Supervisor]  
-    WHERE AgenciaId = @AgenciaId   
-    AND Activo = 1  
-    Order by Id;  
-   
-   
-  
-END  
+        Codigo,
+        NUR,
+        Grupo AS Zona
+    FROM [PWST].[CATALOGOS_Supervisores]
+    WHERE Agencia = @agencia
+      AND Activo = 1
+    ORDER BY Grupo;
+END;
