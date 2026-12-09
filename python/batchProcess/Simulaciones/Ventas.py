@@ -20,7 +20,7 @@ import requests
 #=================================================
 
 #funciones
-from batchProcess.Simulaciones.Config.conexion_SQL import(
+from Config.conexion_SQL import(
     manejar_error_conexion_sql,
     obtener_motor
 )
@@ -203,16 +203,21 @@ def obtener_dfs_sql(
     motor = obtener_motor()
     df_venta_diaria = pd.read_sql(
         text(f"""
-            WITH rutas AS (
+            --lista de NUR-CLIENTES
+            --REEMPLAZAR POR CONSULTA ANTERIOR DESPUÉS DE 8 MESES
+            WITH rutas_clientes AS (
                 SELECT DISTINCT
-                    NUR
-                FROM {schema}.{tabla_rutas} 
-                WHERE Evaluable=1
+                    R.NUR,
+                    UX.Codigo_GLN AS Cliente
+                FROM {schema}.{tabla_rutas} R
+                INNER JOIN PWST.POWERSTREET_Universo_Clientes UX
+                    ON R.NUR = UX.NUR
+                WHERE R.Evaluable = 1
             ),
 
             ventas_diarias AS (
                 SELECT
-                    V.NUR,
+                    R.NUR,
                     V.Fecha,
                     SUM(
                         CASE
@@ -221,16 +226,14 @@ def obtener_dfs_sql(
                             ELSE 0
                         END
                     ) AS Cantidad
-
                 FROM {schema}.{tabla_ventas} V
-                INNER JOIN rutas R
-                    ON V.NUR = R.NUR
+                INNER JOIN rutas_clientes R
+                    ON V.Cliente = R.Cliente
                 LEFT JOIN {schema}.{tabla_clietesgtp} C
                     ON V.Cliente = C.Cliente
                 WHERE V.Fecha BETWEEN :fecha_inicio AND :fecha_fin
-
                 GROUP BY
-                    V.NUR,
+                    R.NUR,
                     V.Fecha
             )
 
@@ -246,7 +249,6 @@ def obtener_dfs_sql(
                             MONTH(Fecha)
                     ) AS Peso_Real
             FROM ventas_diarias
-
             ORDER BY
                 NUR,
                 Fecha;
