@@ -1,0 +1,12 @@
+CREATE OR ALTER PROCEDURE PWST.CATALOGOS_ObtenerFamilias
+
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT DISTINCT
+        Familia
+    FROM PWST.CATALOGOS_Articulos
+    ORDER BY Familia;
+
+END
