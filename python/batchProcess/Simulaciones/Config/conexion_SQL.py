@@ -11,14 +11,14 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 #----------------------------
 #IMPORTS
 #---------------------------
-from batchProcess.Simulaciones.Config.parametros import (
+from Config.parametros import (
     servidor,
     bd,
     usuario,
     contrasena
 )
 
-from batchProcess.Simulaciones.Core.exceptions import ErrorConexionSQL
+from Core.exceptions import ErrorConexionSQL
 
 #------------------------------------------------------------------------
 # MANEJO DE ERRORES DE CONEXIÓN SQL

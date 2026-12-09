@@ -10,7 +10,7 @@ import os
 # ENTORNO
 #-----------------------------------------------------------------------
 BASE_DIRECTORIO=Path(__file__).resolve().parents[1]#sube 2 niveles hacia carpeta "Simulaciones"
-load_dotenv(BASE_DIRECTORIO / ".env")
+load_dotenv(BASE_DIRECTORIO / "config.env")
 
 
 #---------------------------------------------------------------------
