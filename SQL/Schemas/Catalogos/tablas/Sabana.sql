@@ -1,5 +1,7 @@
+USE [DataMart]
+GO
 
-/****** Object:  Table [PWST].[CATALOGOS_Sabana]    Script Date: 15/09/2026 09:59:31 a. m. ******/
+/****** Objeto: Table [PWST].[CATALOGOS_Sabana] Fecha de script: 02/12/2026 03:50:47 p. m. ******/
 SET ANSI_NULLS ON
 GO
 
@@ -18,9 +20,10 @@ CREATE TABLE [PWST].[CATALOGOS_Sabana](
 	[Ponderado] [int] NULL,
 	[Visitable] [int] NULL,
 	[Merch] [int] NULL,
+	[FechaCreacion] [datetime] NULL,
 	[FechaModificacion] [datetime] NULL
 ) ON [PRIMARY]
 GO
 
-ALTER TABLE [PWST].[CATALOGOS_Sabana] ADD  CONSTRAINT [DF_Sabana_Merch]  DEFAULT ((0)) FOR [Merch]
+ALTER TABLE [PWST].[CATALOGOS_Sabana] ADD  CONSTRAINT [CATALOOS_Sabana_Merch]  DEFAULT ((0)) FOR [Merch]
 GO
