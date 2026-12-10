@@ -128,7 +128,7 @@ def obtener_esfuerzo_historico(agencia: int, fecha_inicio: date, fecha_fin: date
 # OBTENCION DE CALENDARIO 
 #--------------------------------------------------------
 @manejar_error_conexion_sql
-def obtener_calendario(fecha_fin: date):
+def obtener_calendario(fecha_fin: date, agencia:int):
 
     inicio_mes = (fecha_fin.replace(day=1) + relativedelta(months=1))
     fin_mes = (inicio_mes + relativedelta(months=1)- timedelta(days=1))
@@ -136,13 +136,30 @@ def obtener_calendario(fecha_fin: date):
 
     return pd.read_sql(
         text("""
-            SELECT *
-            FROM PWST.CATALOGOS_Calendario
-            WHERE Fecha BETWEEN :inicio_mes AND :fin_mes
+            DECLARE @agencia INT;
+            SET @agencia = :agencia;
+
+            IF @agencia = 8
+            BEGIN
+                SELECT *
+                FROM PWST.CATALOGOS_Calendario
+                WHERE Fecha BETWEEN :inicio_mes AND :fin_mes
+                AND Es_Habil = 1
+                AND Dia_Semana NOT IN (6, 7);
+            END
+            ELSE
+            BEGIN
+                SELECT *
+                FROM PWST.CATALOGOS_Calendario
+                WHERE Fecha BETWEEN :inicio_mes AND :fin_mes
+                AND Es_Habil = 1
+                AND Dia_Semana <> 7;
+            END;
         """),
         motor,
         params={
             "inicio_mes": inicio_mes,
-            "fin_mes": fin_mes
+            "fin_mes": fin_mes,
+            "agencia": agencia
         }
     )

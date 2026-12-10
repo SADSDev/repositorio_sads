@@ -81,7 +81,8 @@ def obtener_datos_modelo(
     # OBTENCION DEL CALENDARIO DEL MES A MODELAR
     # -------------------------------------------------
     df_calendario = obtener_calendario(
-        fecha_fin
+        fecha_fin,
+        agencia
     )
 
     validar_dataframe(

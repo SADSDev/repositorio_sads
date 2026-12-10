@@ -43,9 +43,6 @@ def normalizacion_promedios(df_calendario_rutas: pd.DataFrame,
 
     df_mart = (
     df_calendario_rutas
-    .loc[
-        lambda x: (x["Dia_Semana"] != 7) & (x["Es_Habil"])
-    ]
     .merge(
         df_suavizado_jerarquico[
             [
