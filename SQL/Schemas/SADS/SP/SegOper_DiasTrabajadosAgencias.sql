@@ -69,11 +69,18 @@ BEGIN
                 r.CLO,
                 r.Agrupador
         ) d
-        CROSS JOIN (
+        CROSS APPLY (
             SELECT
-                SUM(CAST(Es_Habil AS int)) AS Dias_Operativos
-            FROM PWST.CATALOGOS_Calendario
-            WHERE Fecha BETWEEN @FechaInicioPeriodo AND @fecha
+                CASE
+                    WHEN d.NUR LIKE '%1125632%'
+                    THEN SUM(CASE
+                        WHEN C.Es_Habil = 1 AND C.Dia_Semana NOT IN (6,7)
+                        THEN 1 ELSE 0
+                    END)
+                    ELSE SUM(CAST(C.Es_Habil AS INT))
+                END AS Dias_Operativos
+            FROM PWST.CATALOGOS_Calendario C
+            WHERE C.Fecha BETWEEN @FechaInicioPeriodo AND @fecha
         ) c
         GROUP BY
             c.Dias_Operativos,
