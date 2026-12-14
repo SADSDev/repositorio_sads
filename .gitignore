@@ -20,6 +20,7 @@ venv/
 # Variables de entorno
 .env
 .env.*
+config.env
 !.env.example
 
 # IDE
