@@ -21,9 +21,6 @@ BEGIN
     DECLARE @FechaFinPeriodo DATE;
     DECLARE @FechaCorte DATE;
 
-    DECLARE @DiasHabiles INT;
-    DECLARE @DiasHabilesTranscurridos INT;
-
     -------------------------------------------------------
     SELECT
         @FechaInicioPeriodo = F.FechaInicioPeriodo,
@@ -31,28 +28,6 @@ BEGIN
         @FechaCorte = F.FechaCorte
     FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
-
-    -------------------------------------------------------
-    -- Días hábiles
-    -------------------------------------------------------
-
-    SELECT
-        @DiasHabiles = COUNT(*)
-    FROM PWST.CATALOGOS_Calendario
-    WHERE Fecha BETWEEN @FechaInicioPeriodo
-                    AND @FechaFinPeriodo
-      AND Es_Habil = 1;
-
-    -------------------------------------------------------
-    -- Días hábiles transcurridos
-    -------------------------------------------------------
-
-    SELECT
-        @DiasHabilesTranscurridos = COUNT(*)
-    FROM PWST.CATALOGOS_Calendario
-    WHERE Fecha BETWEEN @FechaInicioPeriodo
-                    AND @FechaCorte
-      AND Es_Habil = 1;
 
     -------------------------------------------------------
     -- Proceso
