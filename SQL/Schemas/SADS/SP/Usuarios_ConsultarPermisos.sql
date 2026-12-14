@@ -1,0 +1,9 @@
+CREATE OR ALTER PROCEDURE [PWST].[SADS_Usuarios_ConsultarPermisos]
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+        SELECT *
+    FROM PWST.SEGURIDAD_Permisos;
+END;
+GO
