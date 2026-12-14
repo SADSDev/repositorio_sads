@@ -33,11 +33,6 @@ BEGIN
     DECLARE @FechaInicioPeriodo DATE;
     DECLARE @FechaFinPeriodo DATE;
 
-    DECLARE @DiasHabiles INT;
-    DECLARE @DiasHabilesTranscurridos INT;
-    DECLARE @DiasHabilesRestantes INT;
-
-
     -------------------------------------------------------
     SELECT
         @FechaInicioPeriodo = F.FechaInicioPeriodo,
@@ -45,36 +40,11 @@ BEGIN
     FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
     -------------------------------------------------------
-    -- Días hábiles del periodo
-    -------------------------------------------------------
-    SELECT
-        @DiasHabiles = COUNT(*)
-    FROM PWST.CATALOGOS_Calendario
-    WHERE Fecha BETWEEN @FechaInicioPeriodo
-                    AND @FechaFinPeriodo
-      AND Es_Habil = 1;
-
-    -------------------------------------------------------
-    -- Días hábiles transcurridos del periodo
-    -------------------------------------------------------
-    SELECT
-        @DiasHabilesTranscurridos = COUNT(*)
-    FROM PWST.CATALOGOS_Calendario
-    WHERE Fecha BETWEEN @FechaInicioPeriodo
-                    AND @fecha
-      AND Es_Habil = 1;
-
-    -------------------------------------------------------
-    --Días hábiles restantes
-    -------------------------------------------------------
-    SET @DiasHabilesRestantes = @DiasHabiles - @DiasHabilesTranscurridos;
-
-    -------------------------------------------------------
     -- Proceso
     -------------------------------------------------------
     ;WITH Rutas AS
     (
-        SELECT DISTINCT
+        SELECT
             R.NUR,
             R.Agencia,
             R.CLO,
@@ -82,9 +52,37 @@ BEGIN
             CASE
                 WHEN @AgruparPorGrupo = 1 THEN R.Zona
                 ELSE R.CLO
-            END AS Agrupador
+            END AS Agrupador,
+            COUNT(CASE
+                WHEN C.Es_Habil = 1
+                 AND (R.Agencia <> 8 OR C.Dia_Semana BETWEEN 1 AND 5)
+                THEN 1
+            END) AS DiasHabiles,
+            COUNT(CASE
+                WHEN C.Es_Habil = 1
+                 AND (R.Agencia <> 8 OR C.Dia_Semana BETWEEN 1 AND 5)
+                 AND C.Fecha <= @fecha
+                THEN 1
+            END) AS DiasHabilesTranscurridos,
+            COUNT(CASE
+                WHEN C.Es_Habil = 1
+                 AND (R.Agencia <> 8 OR C.Dia_Semana BETWEEN 1 AND 5)
+                 AND C.Fecha > @fecha
+                THEN 1
+            END) AS DiasHabilesRestantes
         FROM PWST.SegOper_ObtenerRutas(@agencia, @zona, @ruta) R
+        LEFT JOIN PWST.CATALOGOS_Calendario C
+            ON C.Fecha BETWEEN @FechaInicioPeriodo AND @FechaFinPeriodo
         WHERE R.Evaluable = 1
+        GROUP BY
+            R.NUR,
+            R.Agencia,
+            R.CLO,
+            R.Zona,
+            CASE
+                WHEN @AgruparPorGrupo = 1 THEN R.Zona
+                ELSE R.CLO
+            END
     ),
 
     ObjetivoVisitas AS
@@ -92,7 +90,10 @@ BEGIN
         SELECT
             M.NUR,
             SUM(M.Valor_Meta) AS Meta,
-            R.Agrupador
+            R.Agrupador,
+            R.DiasHabiles,
+            R.DiasHabilesTranscurridos,
+            R.DiasHabilesRestantes
         FROM PWST.SADS_SegOper_Metas M
 
         INNER JOIN Rutas R
@@ -105,7 +106,10 @@ BEGIN
 
         GROUP BY
             M.NUR,
-            R.Agrupador
+            R.Agrupador,
+            R.DiasHabiles,
+            R.DiasHabilesTranscurridos,
+            R.DiasHabilesRestantes
     ),
 
     -------------------------------------------------------
@@ -153,6 +157,9 @@ BEGIN
             A.NUR,
             A.Agrupador,
             A.Meta,
+            A.DiasHabiles,
+            A.DiasHabilesTranscurridos,
+            A.DiasHabilesRestantes,
             B.Avance,
             D.Objetivo_Al_Dia
         FROM ObjetivoVisitas A
@@ -168,7 +175,10 @@ BEGIN
             Agrupador,
             SUM(Meta) AS Meta,
             SUM(ISNULL(Avance, 0)) AS Avance,
-            SUM(ISNULL(Objetivo_Al_Dia, 0)) AS Objetivo_Al_Dia
+            SUM(ISNULL(Objetivo_Al_Dia, 0)) AS Objetivo_Al_Dia,
+            MAX(DiasHabiles) AS DiasHabiles,
+            MAX(DiasHabilesTranscurridos) AS DiasHabilesTranscurridos,
+            MAX(DiasHabilesRestantes) AS DiasHabilesRestantes
         FROM TablaOperacionVisitas
         GROUP BY Agrupador
     )
