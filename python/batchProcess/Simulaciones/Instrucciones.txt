@@ -1,14 +1,11 @@
 INSTRUCCIONES PARA MODULO DE SIMULACIONES:
 
-1.- UBICARSE EN CARPETA RAIZ repositorio_sads/python
+1.- UBICARSE EN CARPETA RAIZ repositorio_sads/python/batchProcess/Simulaciones
 
-2.- Crear .venv DISTINTIVO DEL SUBPROYECTO batchProcess
-EJEMPLO: .venv_batchProcess
+2.- Correr set_up.bat
 
-3.- ACTIVAR .venv DISTINTIVO: .\.venv_batch\Scripts\Activate.ps1 
-
-4.-EJECUTAR ARCHIVO.PY DE SIMULACIONES DESEADO COMO MODULO
-EJEMPLO: python -m batchProcess.Simulaciones.Ventas
+3.-EJECUTAR ARCHIVO.bat de cualquier simulación disponible
+	ejemplo: Ventas.bat
 
 
 
@@ -16,5 +13,3 @@ EJEMPLO: python -m batchProcess.Simulaciones.Ventas
 
 -CREAR VENV CON LAS LIBRERIAS DEL requirements.txt de cada subproyecto
 -PYTHON >= 3.12.x 
--CONTAR CON TODOS LOS ARCHIVOS DE LA CARPETA "python" DEL REPOSITORIO
-"repositorio_sads"
