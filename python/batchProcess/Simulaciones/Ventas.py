@@ -112,6 +112,10 @@ def subir_datos_sql(
                     ON S.Fecha = C.Fecha
                 WHERE
                     C.Es_Habil = 1
+                    AND (
+                        '{nur_a_borrar}' NOT LIKE '%1125632%'
+                        OR C.Dia_Semana <> 6
+                    )
                     AND S.NUR = '{nur_a_borrar}'
                     AND S.Fecha >= '{mes_actual}'
                     AND S.Fecha < DATEADD(MONTH, 1, '{mes_actual}')
