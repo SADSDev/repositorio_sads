@@ -9,19 +9,12 @@ CREATE OR ALTER PROCEDURE PWST.SADS_SegOper_TablaDiasTrabajados
 AS
 BEGIN
     SET NOCOUNT ON;
-    -------------------------------------------------------
-    -- Declaración de variables
-    -------------------------------------------------------
 
     DECLARE @FechaInicioPeriodo DATE;
 
     SELECT
         @FechaInicioPeriodo = F.FechaInicioPeriodo
     FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
-
-    -------------------------------------------------------
-    -- Proceso
-    -------------------------------------------------------
 
     ;WITH Rutas AS
     (
@@ -35,28 +28,36 @@ BEGIN
            OR R.NUR = '1125632M29'
     ),
 
-    dias_trabajados AS (
+    dias_trabajados AS
+    (
         SELECT
-            i.NUR,
-            r.CLO,
-            c.Dias_Operativos,
-            SUM(i.Dias_Trabajados) AS Dias_Trabajados
-        FROM PWST.POWERSTREET_Seguimiento_Indicadores i
-        INNER JOIN rutas r
-            ON i.NUR = r.NUR
-        CROSS JOIN (
-            SELECT SUM(CAST(Es_Habil AS int)) AS Dias_Operativos
-            FROM PWST.CATALOGOS_Calendario
-            WHERE Fecha BETWEEN @FechaInicioPeriodo AND @fecha
-        ) c
-        WHERE i.Fecha BETWEEN @FechaInicioPeriodo AND @fecha
+            I.NUR,
+            R.CLO,
+            C.Dias_Operativos,
+            SUM(I.Dias_Trabajados) AS Dias_Trabajados
+        FROM PWST.POWERSTREET_Seguimiento_Indicadores I
+        INNER JOIN Rutas R
+            ON I.NUR = R.NUR
+        CROSS APPLY
+        (
+            SELECT
+                SUM(CAST(Cal.Es_Habil AS INT)) AS Dias_Operativos
+            FROM PWST.CATALOGOS_Calendario Cal
+            WHERE Cal.Fecha BETWEEN @FechaInicioPeriodo AND @fecha
+            AND (
+                I.NUR NOT LIKE '%1125632%'
+                OR Cal.Dia_Semana NOT IN (6,7)
+            )
+        ) C
+        WHERE I.Fecha BETWEEN @FechaInicioPeriodo AND @fecha
         GROUP BY
-            i.NUR,
-            r.CLO,
-            c.Dias_Operativos
+            I.NUR,
+            R.CLO,
+            C.Dias_Operativos
     )
 
-    SELECT*FROM dias_trabajados
+    SELECT *
+    FROM dias_trabajados
     ORDER BY NUR ASC;
 
 END;
