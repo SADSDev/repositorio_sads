@@ -10,19 +10,26 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -------------------------------------------------------
-    -- Declaración de variables
-    -------------------------------------------------------
-
     DECLARE @FechaInicioPeriodo DATE;
 
-    SELECT
-        @FechaInicioPeriodo = F.FechaInicioPeriodo  
-    FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
+    DECLARE @IncluyeMty BIT =
+        CASE
+            WHEN @agencia IS NULL
+            OR CHARINDEX(',8,', ',' + REPLACE(@agencia, ' ', '') + ',') > 0
+            THEN 1
+            ELSE 0
+        END;
 
-    -------------------------------------------------------
-    -- Proceso
-    -------------------------------------------------------
+    DECLARE @SoloMty BIT =
+        CASE
+            WHEN LTRIM(RTRIM(@agencia)) = '8'
+            THEN 1
+            ELSE 0
+        END;
+
+    SELECT
+        @FechaInicioPeriodo = F.FechaInicioPeriodo
+    FROM PWST.SegOper_ObtenerFechasProceso(@fecha, @frecuencia) AS F;
 
     ;WITH Rutas AS
     (
@@ -36,31 +43,76 @@ BEGIN
            OR R.NUR = '1125632M29'
     ),
 
-    dias_trabajados AS (
+    DiasPorRuta AS
+    (
         SELECT
-            c.Dias_Operativos,
-            MIN(Dias_Trabajados) AS Dias_Trabajados
-        FROM (
-            SELECT
-                i.NUR,
-                SUM(i.Dias_Trabajados) AS Dias_Trabajados
-            FROM PWST.POWERSTREET_Seguimiento_Indicadores i
-            INNER JOIN rutas r
-                ON i.NUR = r.NUR
-            WHERE i.Fecha BETWEEN @FechaInicioPeriodo AND @fecha
-            GROUP BY i.NUR
-        ) d
-        CROSS JOIN (
-            SELECT
-                SUM(CAST(Es_Habil AS int)) AS Dias_Operativos
-            FROM PWST.CATALOGOS_Calendario
-            WHERE Fecha BETWEEN @FechaInicioPeriodo AND @fecha
-        ) c
-        GROUP BY c.Dias_Operativos
+            I.NUR,
+            SUM(I.Dias_Trabajados) AS Dias_Trabajados
+        FROM PWST.POWERSTREET_Seguimiento_Indicadores I
+        INNER JOIN Rutas R
+            ON I.NUR = R.NUR
+        WHERE I.Fecha BETWEEN @FechaInicioPeriodo AND @fecha
+        GROUP BY I.NUR
+    ),
+
+    Calendarios AS
+    (
+        SELECT
+            CASE
+                WHEN @SoloMty = 1 THEN
+                    SUM(CASE
+                        WHEN Es_Habil = 1
+                        AND Dia_Semana NOT IN (6,7)
+                        THEN 1 ELSE 0
+                    END)
+                ELSE
+                    SUM(CASE
+                        WHEN Es_Habil = 1
+                        THEN 1 ELSE 0
+                    END)
+            END AS Dias_Operativos,
+
+            CASE
+                WHEN @IncluyeMty = 1 AND @SoloMty = 0 THEN
+                    SUM(CASE
+                        WHEN Es_Habil = 1
+                        AND Dia_Semana NOT IN (6,7)
+                        THEN 1 ELSE 0
+                    END)
+                ELSE NULL
+            END AS Dias_OperativosMty
+
+        FROM PWST.CATALOGOS_Calendario
+        WHERE Fecha BETWEEN @FechaInicioPeriodo AND @fecha
+    ),
+
+    Resumen AS
+    (
+        SELECT
+            MIN(CASE
+                WHEN D.NUR NOT LIKE '%1125632%'
+                OR @SoloMty = 1
+                THEN D.Dias_Trabajados
+            END) AS Dias_Trabajados,
+
+            CASE
+                WHEN @IncluyeMty = 1 AND @SoloMty = 0
+                THEN MIN(CASE
+                    WHEN D.NUR LIKE '%1125632%'
+                    THEN D.Dias_Trabajados
+                END)
+                ELSE NULL
+            END AS Dias_TrabajadosMty
+        FROM DiasPorRuta D
     )
 
-    SELECT*FROM dias_trabajados
+    SELECT
+        C.Dias_Operativos,
+        R.Dias_Trabajados,
+        C.Dias_OperativosMty,
+        R.Dias_TrabajadosMty
+    FROM Calendarios C
+    CROSS JOIN Resumen R;
 
 END;
 GO
-
