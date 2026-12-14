@@ -1,0 +1,9 @@
+CREATE OR ALTER PROCEDURE [PWST].[SADS_Usuarios_ConsultarRoles]
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT *
+    FROM PWST.SEGURIDAD_Roles;
+END;
+GO
