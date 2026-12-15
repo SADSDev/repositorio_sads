@@ -78,7 +78,7 @@ async def error_datos_modelo(
     exc: ErrorDatosModelo
 ):
     logger.warning(
-        "MAM | datos insuficientes | dataframe=%s | ruta=%s",
+        "datos insuficientes | dataframe=%s | ruta=%s",
         exc.dataframe,
         request.url.path
     )
