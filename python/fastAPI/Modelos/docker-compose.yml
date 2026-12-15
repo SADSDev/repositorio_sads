@@ -1,6 +1,10 @@
+
 services:
   mam-api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+
     container_name: mam-api
 
     ports:
@@ -9,7 +13,4 @@ services:
     env_file:
       - .env
 
-    volumes:
-      - .:/app
-
-    command: uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
