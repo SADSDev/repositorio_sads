@@ -3,13 +3,13 @@
 #-----------------------------------
 # LIBRERIAS
 #-----------------------------------
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictFloat, StrictInt
 
 
 #-----------------------------------
 # REQUEST DEL MODELO MAMVE
 #-----------------------------------
 class MAMVERequest(BaseModel):
-    anio: int
-    mes: int
-    meta: float
+    anio: StrictInt
+    mes: StrictInt
+    meta: StrictInt | StrictFloat

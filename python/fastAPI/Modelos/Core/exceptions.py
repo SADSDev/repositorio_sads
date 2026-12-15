@@ -4,6 +4,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -32,6 +33,39 @@ class ErrorDatosModelo(Exception):
 #--------------------------------------------------
 # HANDLERS
 #---------------------------------------------------
+
+#-----------------------------------------------
+# VERIFICACION DE TIPOS
+#-----------------------------------------------
+async def error_verificacion_tipos(
+    request: Request,
+    exc: RequestValidationError
+):
+    errores = [
+        {
+            "parametro": ".".join(
+                str(parte)
+                for parte in error.get("loc", ())[1:]
+            ) or "body",
+            "tipo_error": error.get("type", "validation_error"),
+            "detalle": error.get("msg", "El valor no es válido.")
+        }
+        for error in exc.errors()
+    ]
+
+    logger.warning(
+        "request inválida | ruta=%s | errores=%s",
+        request.url.path,
+        errores
+    )
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "La solicitud contiene parámetros inválidos. Verifica sus tipos y valores.",
+            "detalles": errores
+        }
+    )
 
 #error de conexion sql
 async def error_conexion_sql(
@@ -96,6 +130,11 @@ async def error_datos_modelo(
 # REGISTRO DE MANEJADORES
 #---------------------------------------------------
 def registrar_manejadores(app: FastAPI):
+    app.add_exception_handler(
+        RequestValidationError,
+        error_verificacion_tipos
+    )
+
     app.add_exception_handler(
         ErrorDatosModelo,
         error_datos_modelo

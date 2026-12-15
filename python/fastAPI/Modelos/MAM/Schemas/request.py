@@ -3,7 +3,7 @@
 #-----------------------------------
 #LIBRERIAS
 #-----------------------------------
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt, StrictStr, StrictFloat
 
 #----------------------------------------------------
 # IMPORTS
@@ -14,15 +14,15 @@ from pydantic import BaseModel
 # DATOS ESPERADOS A INGRESAR POR EL USUARIO
 #--------------------------------------------------------
 class MetaMarca(BaseModel):
-    marca: str
-    meta: float
+    marca: StrictStr
+    meta: StrictInt | StrictFloat
 
 class MAMRequest(BaseModel):
-    mes: int
-    anio: int
-    agencia: int
-    meta_neta:float
-    meta_gtp:float
-    meta_mm:float
+    mes: StrictInt
+    anio: StrictInt
+    agencia: StrictInt
+    meta_neta: StrictInt | StrictFloat
+    meta_gtp: StrictInt | StrictFloat
+    meta_mm: StrictInt | StrictFloat
 
     marcas_estrategicas: list[MetaMarca]

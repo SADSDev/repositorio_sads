@@ -3,7 +3,7 @@
 #-----------------------------------
 #LIBRERIAS
 #-----------------------------------
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt
 
 #----------------------------------------------------
 # IMPORTS
@@ -14,6 +14,6 @@ from pydantic import BaseModel
 # DATOS ESPERADOS A INGRESAR POR EL USUARIO
 #--------------------------------------------------------
 class MARTRequest(BaseModel):
-    mes: int
-    anio: int
-    agencia: int
+    mes: StrictInt
+    anio: StrictInt
+    agencia: StrictInt
